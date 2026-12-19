@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "services.currentsapi/mcp-server",
+  "title": "Currents News API",
+  "description": "Latest news, search, stories, company resolution, and counts from the Currents News API.",
+  "version": "0.1.0",
+  "websiteUrl": "https://currentsapi.services",
+  "repository": {
+    "url": "https://github.com/currentslab/currents-mcp-server",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@currentslab/mcp-server",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "CURRENTS_API_KEY",
+          "description": "Currents API key, sent as Authorization: Bearer <key>. Get one at https://currentsapi.services/en/register.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "CURRENTS_API_BASE_URL",
+          "description": "Base URL for the Currents API. Defaults to https://api.currentsapi.services.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string",
+          "default": "https://api.currentsapi.services"
+        }
+      ]
+    }
+  ]
+}

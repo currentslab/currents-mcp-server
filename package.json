@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Model Context Protocol server for the Currents News API (v2).",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/currentslab/currents-mcp-server.git"
+  },
+  "homepage": "https://github.com/currentslab/currents-mcp-server#readme",
+  "bugs": {
+    "url": "https://github.com/currentslab/currents-mcp-server/issues"
+  },
   "type": "module",
   "mcpName": "services.currentsapi/mcp-server",
   "bin": {

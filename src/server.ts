@@ -42,6 +42,15 @@ function compactParams(
   return compact;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_COUNT_WINDOW_DAYS = 3;
+
+function defaultCountStartDate(now: Date = new Date()): string {
+  return new Date(now.getTime() - DEFAULT_COUNT_WINDOW_DAYS * DAY_MS)
+    .toISOString()
+    .replace(/\.\d{3}Z$/, "Z");
+}
+
 function toolErrorText(error: unknown): string {
   if (error instanceof CurrentsApiError) {
     return error.message;
@@ -439,7 +448,7 @@ export function createCurrentsServer(
     {
       title: "Count news volume",
       description:
-        "Count articles matching search filters in Currents News API v2. Returns total, count_mode, the UTC window, and optional day or hour buckets.",
+        "Count articles matching search filters in Currents News API v2. Returns total, count_mode, the UTC window, and optional day or hour buckets. Defaults to 3 days ago when omitted.",
       annotations: { readOnlyHint: true, openWorldHint: true },
       inputSchema: {
         keywords: z
@@ -476,7 +485,9 @@ export function createCurrentsServer(
         start_date: z
           .string()
           .optional()
-          .describe("Start of the count window (ISO date or datetime)"),
+          .describe(
+            "Start of the count window (ISO date or datetime). Defaults to 3 days ago when omitted.",
+          ),
         end_date: z
           .string()
           .optional()
@@ -500,7 +511,9 @@ export function createCurrentsServer(
           domain: args.domain,
           domain_not: args.domain_not,
           company_id: args.company_id,
-          start_date: args.start_date,
+          start_date: args.start_date?.trim()
+            ? args.start_date
+            : defaultCountStartDate(),
           end_date: args.end_date,
           granularity: args.granularity ?? "none",
         });

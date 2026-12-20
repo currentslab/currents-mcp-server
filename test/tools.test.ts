@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRICING_URL, SIGNUP_URL } from "../src/client.js";
 import { createCurrentsServer } from "../src/server.js";
 import { VERSION } from "../src/version.js";
@@ -573,10 +573,17 @@ describe("count_news_volume", () => {
       }),
     );
 
-    const result = await client.callTool({
-      name: "count_news_volume",
-      arguments: { keywords: "ai", granularity: "day" },
-    });
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-20T12:34:56Z"));
+    let result;
+    try {
+      result = await client.callTool({
+        name: "count_news_volume",
+        arguments: { keywords: "ai", granularity: "day" },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(isToolError(result)).toBe(false);
     const url = parseUrl(calls[0]!.url);
@@ -584,6 +591,7 @@ describe("count_news_volume", () => {
     expect(Object.fromEntries(url.searchParams.entries())).toEqual({
       keywords: "ai",
       language: "en",
+      start_date: "2026-12-17T12:34:56Z",
       granularity: "day",
     });
 
@@ -649,6 +657,86 @@ describe("count_news_volume", () => {
     });
     expect(toolText(result)).toContain("News volume: 0");
     expect(toolText(result)).not.toContain("buckets:");
+  });
+
+  it("defaults start_date to 3 days ago in RFC 3339 UTC and treats empty string as omitted", async () => {
+    const { client, calls } = await setup(() =>
+      jsonResponse({
+        status: "ok",
+        total: 5,
+        count_mode: "exact",
+        count_cap: null,
+        granularity: "none",
+        window: {
+          start_date: "2026-12-17T00:00:00Z",
+          end_date: "2026-12-20T00:00:00Z",
+          timezone: "UTC",
+        },
+        buckets: [],
+        notices: [],
+      }),
+    );
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-20T23:59:00Z"));
+    try {
+      const omitted = await client.callTool({
+        name: "count_news_volume",
+        arguments: { keywords: "AI" },
+      });
+      expect(isToolError(omitted)).toBe(false);
+
+      const empty = await client.callTool({
+        name: "count_news_volume",
+        arguments: { keywords: "AI", start_date: "" },
+      });
+      expect(isToolError(empty)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      const url = parseUrl(call.url);
+      expect(url.searchParams.get("start_date")).toBe("2026-12-17T23:59:00Z");
+    }
+  });
+
+  it("preserves an explicit caller-provided start_date untouched", async () => {
+    const { client, calls } = await setup(() =>
+      jsonResponse({
+        status: "ok",
+        total: 2,
+        count_mode: "exact",
+        count_cap: null,
+        granularity: "none",
+        window: {
+          start_date: "2026-11-01T00:00:00Z",
+          end_date: "2026-11-05T00:00:00Z",
+          timezone: "UTC",
+        },
+        buckets: [],
+        notices: [],
+      }),
+    );
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+    try {
+      const result = await client.callTool({
+        name: "count_news_volume",
+        arguments: {
+          keywords: "AI",
+          start_date: "2026-11-01T00:00:00Z",
+        },
+      });
+      expect(isToolError(result)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const url = parseUrl(calls[0]!.url);
+    expect(url.searchParams.get("start_date")).toBe("2026-11-01T00:00:00Z");
   });
 });
 

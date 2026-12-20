@@ -591,7 +591,7 @@ describe("count_news_volume", () => {
     expect(Object.fromEntries(url.searchParams.entries())).toEqual({
       keywords: "ai",
       language: "en",
-      start_date: "2026-12-17T12:34:56Z",
+      start_date: "2026-12-19T12:34:56Z",
       granularity: "day",
     });
 
@@ -659,7 +659,7 @@ describe("count_news_volume", () => {
     expect(toolText(result)).not.toContain("buckets:");
   });
 
-  it("defaults start_date to 3 days ago in RFC 3339 UTC and treats empty string as omitted", async () => {
+  it("defaults start_date to 24 hours ago in RFC 3339 UTC and treats empty string as omitted", async () => {
     const { client, calls } = await setup(() =>
       jsonResponse({
         status: "ok",
@@ -698,7 +698,7 @@ describe("count_news_volume", () => {
     expect(calls).toHaveLength(2);
     for (const call of calls) {
       const url = parseUrl(call.url);
-      expect(url.searchParams.get("start_date")).toBe("2026-12-17T23:59:00Z");
+      expect(url.searchParams.get("start_date")).toBe("2026-12-19T23:59:00Z");
     }
   });
 

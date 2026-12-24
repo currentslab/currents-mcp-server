@@ -8,9 +8,9 @@ function readPackageVersion(): string {
     };
     return typeof parsed.version === "string" && parsed.version.trim()
       ? parsed.version.trim()
-      : "0.1.0";
+      : "0.1.1";
   } catch {
-    return "0.1.0";
+    return "0.1.1";
   }
 }
 

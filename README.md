@@ -39,7 +39,7 @@ All tools return compact plain text so responses stay small in model context.
 | `count_news_volume` | `GET /v2/search/count` | `keywords`, `query`, `language` (`en`), `country`, `category`, `domain`, `domain_not`, `company_id`, `start_date`, `end_date`, `granularity` (`none`) | Supports `granularity` values `none`, `day`, and `hour` (`hour` requires a paid plan). |
 | `list_news_filters` | `GET /v2/available/{categories,languages,regions}` | `resource` (`all`) | Results are cached for the MCP session; later calls make no HTTP requests for cached resources. |
 
-Slim article fields: `id`, `title`, `url`, `published`, `author`, `category`, `domain`, `description` or `highlights`, and `story_id`. Pagination fields include `next_cursor` and `delta_cursor` when the API returns them.
+Slim article fields: `id`, `title`, `url`, `published`, `author`, `category`, `domain`, `description` (trimmed to 500 characters to keep context compact) or `highlights`, and `story_id`. Pagination fields include `next_cursor` and `delta_cursor` when the API returns them.
 
 ## Client setup
 

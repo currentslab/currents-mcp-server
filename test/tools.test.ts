@@ -31,7 +31,7 @@ async function setup(
   const server = createCurrentsServer({
     apiKey: "apiKey" in options ? options.apiKey : "test-key",
     baseUrl: options.baseUrl,
-    version: options.version ?? "0.1.0",
+    version: options.version ?? VERSION,
     fetchImpl: mock.fetchImpl,
   });
   const { client, close } = await connectClient(server);
@@ -939,5 +939,74 @@ describe("actionable tool errors", () => {
     expect(text).toContain("Rate limit exceeded");
     expect(text).toContain("Retry-After: 120");
     expect(text).toContain("API quota exceeded.");
+  });
+});
+
+describe("description truncation", () => {
+  it("caps long article descriptions to keep model context compact", async () => {
+    const longBody = "Quarterly revenue beat analyst estimates across data center and enterprise segments. ".repeat(
+      40,
+    );
+    const { client } = await setup(() =>
+      jsonResponse({
+        status: "ok",
+        news: [
+          {
+            ...baseArticle,
+            description: longBody,
+          },
+        ],
+      }),
+    );
+
+    const result = await client.callTool({
+      name: "search_news",
+      arguments: { keywords: "revenue", limit: 1 },
+    });
+
+    expect(isToolError(result)).toBe(false);
+    const text = toolText(result);
+    const descLine = text.split("\n").find((line) => line.startsWith("description: "));
+    expect(descLine).toBeDefined();
+    const descBody = descLine!.slice("description: ".length);
+    expect(descBody.endsWith("...")).toBe(true);
+    expect(descBody.length).toBeLessThanOrEqual(503);
+    expect(text.length).toBeLessThan(1200);
+  });
+
+  it("caps long lead_article descriptions in get_news_stories", async () => {
+    const longLead = "Central bank officials signaled steady interest rates amid easing inflation readings. ".repeat(
+      35,
+    );
+    const { client } = await setup(() =>
+      jsonResponse({
+        status: "ok",
+        stories: [
+          {
+            story_id: "sty_trunc-test",
+            language: "en",
+            article_count: 2,
+            unique_domain_count: 2,
+            lead_article: {
+              ...baseArticle,
+              description: longLead,
+            },
+          },
+        ],
+      }),
+    );
+
+    const result = await client.callTool({
+      name: "get_news_stories",
+      arguments: { limit: 1 },
+    });
+
+    expect(isToolError(result)).toBe(false);
+    const text = toolText(result);
+    const descLine = text.split("\n").find((line) => line.startsWith("description: "));
+    expect(descLine).toBeDefined();
+    const descBody = descLine!.slice("description: ".length);
+    expect(descBody.endsWith("...")).toBe(true);
+    expect(descBody.length).toBeLessThanOrEqual(503);
   });
 });

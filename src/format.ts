@@ -1,5 +1,22 @@
 type JsonObject = Record<string, unknown>;
 
+export const MAX_DESCRIPTION_CHARS = 500;
+
+export function truncateDescription(
+  text: string,
+  maxChars: number = MAX_DESCRIPTION_CHARS,
+): string {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxChars) {
+    return normalized;
+  }
+  const slice = normalized.slice(0, maxChars);
+  const lastSpace = slice.lastIndexOf(" ");
+  const cut =
+    lastSpace > maxChars - 80 && lastSpace > 0 ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[.…\s]+$/, "")}...`;
+}
+
 function asObject(value: unknown): JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as JsonObject)
@@ -97,7 +114,7 @@ export function formatArticle(article: unknown, index: number): string {
 
   const description = asString(item.description);
   if (description) {
-    lines.push(`description: ${description}`);
+    lines.push(`description: ${truncateDescription(description)}`);
   }
 
   const highlights = asArray(item.highlights)
@@ -295,7 +312,7 @@ function storyDetailLines(story: JsonObject): string[] {
     }
     const leadDescription = asString(lead.description);
     if (leadDescription) {
-      lines.push(`description: ${leadDescription}`);
+      lines.push(`description: ${truncateDescription(leadDescription)}`);
     }
     const leadMeta: string[] = [];
     const leadId = asString(lead.id);

@@ -1,6 +1,6 @@
 {
   "name": "@currentslab/mcp-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Model Context Protocol server for the Currents News API (v2).",
   "license": "MIT",
   "repository": {
